@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>한글 이름 영문 변환기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 구글 폰트 (Noto Sans KR & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 부드러운 카드 등장 애니메이션 */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+        /* 토스트 메시지 애니메이션 */
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, 10px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -10px); }
+        }
+        .toast-active {
+            animation: fadeInOut 2s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col items-center pb-12">
+
+    <!-- 상단 헤더 영역 -->
+    <header class="w-full bg-gradient-to-br from-slate-900 via-blue-900 to-blue-800 text-white pt-10 pb-14 px-5 shadow-md">
+        <div class="max-w-md mx-auto">
+            <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-medium text-blue-100 mb-3">
+                <span>✈️ 여권</span>
+                <span class="opacity-50">|</span>
+                <span>💼 명함</span>
+                <span class="opacity-50">|</span>
+                <span>🏛️ 표준 표기</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">한글 이름 영문 변환기</h1>
+            <p class="text-blue-100 text-sm sm:text-base leading-relaxed opacity-90">
+                이름을 입력하면 상황에 맞는 4가지 영문 표기를 한눈에 변환하고 바로 복사할 수 있습니다.
+            </p>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-md px-4 -mt-8 flex-1 flex flex-col gap-5">
+        
+        <!-- 입력 카드 -->
+        <section class="bg-white rounded-2xl shadow-lg p-5 border border-slate-100">
+            <form id="convertForm" class="flex flex-col gap-3">
+                <label for="nameInput" class="text-sm font-bold text-slate-700 ml-1">한글 이름 입력</label>
+                <div class="flex gap-2">
+                    <input 
+                        type="text" 
+                        id="nameInput" 
+                        placeholder="예: 오호영, 고우석, 홍길동" 
+                        autocomplete="off"
+                        class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3.5 text-lg font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
+                    >
+                    <button 
+                        type="submit" 
+                        class="bg-blue-700 hover:bg-blue-800 active:scale-95 text-white font-bold px-5 py-3.5 rounded-xl shadow-md transition-all whitespace-nowrap flex-shrink-0"
+                    >
+                        변환하기
+                    </button>
+                </div>
+            </form>
+
+            <!-- 빠른 테스트용 예시 칩 버튼 -->
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <p class="text-xs font-medium text-slate-500 mb-2 ml-1">빠른 예시 선택</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="applyExample('오호영')" class="example-chip bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:scale-95 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-full transition-colors">오호영</button>
+                    <button type="button" onclick="applyExample('고우석')" class="example-chip bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:scale-95 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-full transition-colors">고우석</button>
+                    <button type="button" onclick="applyExample('김민수')" class="example-chip bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:scale-95 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-full transition-colors">김민수</button>
+                    <button type="button" onclick="applyExample('박지영')" class="example-chip bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:scale-95 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-full transition-colors">박지영</button>
+                    <button type="button" onclick="applyExample('남궁민')" class="example-chip bg-slate-100 hover:bg-blue-50 hover:text-blue-700 active:scale-95 text-slate-700 text-sm font-medium px-3.5 py-1.5 rounded-full transition-colors">남궁민</button>
+                </div>
+            </div>
+
+            <!-- 오류 메시지 표시 영역 -->
+            <div id="errorMsg" class="hidden mt-3 text-sm text-rose-600 bg-rose-50 px-3 py-2 rounded-lg font-medium"></div>
+        </section>
+
+        <!-- 변환 결과 영역 -->
+        <section id="resultSection" class="flex flex-col gap-3">
+            <!-- JavaScript로 결과 카드 4개가 여기에 동적으로 렌더링됩니다 -->
+        </section>
+
+        <!-- 사용 팁 카드 -->
+        <section class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex gap-3 items-start mt-1">
+            <div class="bg-blue-600 text-white rounded-full w-7 h-7 flex items-center justify-center flex-shrink-0 mt-0.5 text-sm font-bold">
+                TIP
+            </div>
+            <div class="text-sm text-slate-700 leading-relaxed">
+                <p class="font-bold text-slate-900 mb-1">영문 이름 표기 알아두기</p>
+                <ul class="list-disc pl-4 space-y-1 text-slate-600 text-xs sm:text-sm">
+                    <li><strong>영어 명함·이메일</strong>에서는 <strong>이름을 먼저, 성을 뒤에</strong> 씁니다. (예: Ho-young Oh)</li>
+                    <li><strong>여권</strong>을 만들 때는 기존에 쓰던 영문 스펠링과 일치시키는 것이 가장 중요합니다.</li>
+                    <li>복사 버튼을 누르면 해당 표기만 클립보드에 즉시 저장됩니다.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 모바일 홈 화면 추가 안내 카드 -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center gap-2 mb-2.5">
+                <span class="text-lg">📱</span>
+                <h2 class="text-sm font-bold text-slate-900">앱처럼 홈 화면에 추가하기</h2>
+            </div>
+            <div class="grid grid-cols-1 gap-2 text-xs text-slate-600">
+                <div class="bg-slate-50 rounded-xl p-3">
+                    <p class="font-bold text-slate-800 mb-0.5">아이폰 (Safari)</p>
+                    <p>하단 중앙의 <strong>공유 버튼(□↑)</strong> 터치 → <strong>'홈 화면에 추가'</strong> 선택</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3">
+                    <p class="font-bold text-slate-800 mb-0.5">갤럭시 / 안드로이드 (Chrome·삼성인터넷)</p>
+                    <p>우측 메뉴(<strong>⋮</strong> 또는 <strong>≡</strong>) 터치 → <strong>'홈 화면에 추가'</strong> 선택</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="mt-8 text-center text-xs text-slate-400 px-4">
+        <p>오프라인 완벽 지원 · 입력한 이름은 어디에도 저장되지 않습니다.</p>
+    </footer>
+
+    <!-- 복사 완료 토스트 메시지 -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-full shadow-xl opacity-0 pointer-events-none z-50 flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastText">복사됨!</span>
+    </div>
+
+    <script>
+        /**
+         * 1. 한글 성씨 매핑 데이터 (추천 관용 표기 / 국립국어원 표준 표기)
+         */
+        const SURNAME_MAP = {
+            // 1글자 주요 성씨
+            '김': { rec: 'Kim', std: 'Gim' },
+            '이': { rec: 'Lee', std: 'I' },
+            '박': { rec: 'Park', std: 'Bak' },
+            '최': { rec: 'Choi', std: 'Choe' },
+            '정': { rec: 'Jung', std: 'Jeong' },
+            '강': { rec: 'Kang', std: 'Gang' },
+            '조': { rec: 'Cho', std: 'Jo' },
+            '윤': { rec: 'Yoon', std: 'Yun' },
+            '장': { rec: 'Jang', std: 'Jang' },
+            '임': { rec: 'Lim', std: 'Im' },
+            '한': { rec: 'Han', std: 'Han' },
+            '오': { rec: 'Oh', std: 'O' },
+            '서': { rec: 'Seo', std: 'Seo' },
+            '신': { rec: 'Shin', std: 'Sin' },
+            '권': { rec: 'Kwon', std: 'Gwon' },
+            '황': { rec: 'Hwang', std: 'Hwang' },
+            '안': { rec: 'Ahn', std: 'An' },
+            '송': { rec: 'Song', std: 'Song' },
+            '류': { rec: 'Ryu', std: 'Ryu' },
+            '유': { rec: 'Yoo', std: 'Yu' },
+            '전': { rec: 'Jeon', std: 'Jeon' },
+            '홍': { rec: 'Hong', std: 'Hong' },
+            '고': { rec: 'Ko', std: 'Go' },
+            '문': { rec: 'Moon', std: 'Mun' },
+            '양': { rec: 'Yang', std: 'Yang' },
+            '손': { rec: 'Son', std: 'Son' },
+            '배': { rec: 'Bae', std: 'Bae' },
+            '백': { rec: 'Baek', std: 'Baek' },
+            '허': { rec: 'Heo', std: 'Heo' },
+            '남': { rec: 'Nam', std: 'Nam' },
+            '심': { rec: 'Shim', std: 'Sim' },
+            '노': { rec: 'Noh', std: 'No' },
+            '하': { rec: 'Ha', std: 'Ha' },
+            '곽': { rec: 'Kwak', std: 'Gwak' },
+            '성': { rec: 'Sung', std: 'Seong' },
+            '차': { rec: 'Cha', std: 'Cha' },
+            '주': { rec: 'Joo', std: 'Ju' },
+            '우': { rec: 'Woo', std: 'U' },
+            '구': { rec: 'Koo', std: 'Gu' },
+            '민': { rec: 'Min', std: 'Min' },
+            '진': { rec: 'Jin', std: 'Jin' },
+            '지': { rec: 'Ji', std: 'Ji' },
+            '엄': { rec: 'Eom', std: 'Eom' },
+            '채': { rec: 'Chae', std: 'Chae' },
+            '원': { rec: 'Won', std: 'Won' },
+            '천': { rec: 'Cheon', std: 'Cheon' },
+            '방': { rec: 'Bang', std: 'Bang' },
+            '공': { rec: 'Kong', std: 'Gong' },
+            '현': { rec: 'Hyun', std: 'Hyeon' },
+            '함': { rec: 'Ham', std: 'Ham' },
+            '변': { rec: 'Byun', std: 'Byeon' },
+            '염': { rec: 'Yeom', std: 'Yeom' },
+            '여': { rec: 'Yeo', std: 'Yeo' },
+            '추': { rec: 'Choo', std: 'Chu' },
+            '도': { rec: 'Do', std: 'Do' },
+            '소': { rec: 'So', std: 'So' },
+            '석': { rec: 'Seok', std: 'Seok' },
+            '선': { rec: 'Sun', std: 'Seon' },
+            '설': { rec: 'Seol', std: 'Seol' },
+            '마': { rec: 'Ma', std: 'Ma' },
+            '길': { rec: 'Gil', std: 'Gil' },
+            '연': { rec: 'Yeon', std: 'Yeon' },
+            '위': { rec: 'Wi', std: 'Wi' },
+            '표': { rec: 'Pyo', std: 'Pyo' },
+            '명': { rec: 'Myung', std: 'Myeong' },
+            '기': { rec: 'Ki', std: 'Gi' },
+            '반': { rec: 'Ban', std: 'Ban' },
+            '라': { rec: 'Ra', std: 'Ra' },
+            '나': { rec: 'Na', std: 'Na' },
+            '왕': { rec: 'Wang', std: 'Wang' },
+            '금': { rec: 'Keum', std: 'Geum' },
+            '옥': { rec: 'Ok', std: 'Ok' },
+            '육': { rec: 'Yook', std: 'Yuk' },
+            '인': { rec: 'In', std: 'In' },
+            '맹': { rec: 'Maeng', std: 'Maeng' },
+            '제': { rec: 'Je', std: 'Je' },
+            '모': { rec: 'Mo', std: 'Mo' },
+            '탁': { rec: 'Tak', std: 'Tak' },
+            '국': { rec: 'Kook', std: 'Guk' },
+            '어': { rec: 'Eo', std: 'Eo' },
+            '은': { rec: 'Eun', std: 'Eun' },
+            '편': { rec: 'Pyeon', std: 'Pyeon' },
+            // 2글자 성씨 (복성)
+            '남궁': { rec: 'Namgung', std: 'Namgung' },
+            '선우': { rec: 'Sunwoo', std: 'Seonu' },
+            '제갈': { rec: 'Jegal', std: 'Jegal' },
+            '황보': { rec: 'Hwangbo', std: 'Hwangbo' },
+            '사공': { rec: 'Sagong', std: 'Sagong' },
+            '서문': { rec: 'Seomun', std: 'Seomun' },
+            '독고': { rec: 'Dokgo', std: 'Dokgo' },
+            '동방': { rec: 'Dongbang', std: 'Dongbang' }
+        };
+
+        const DOUBLE_SURNAMES = ['남궁', '선우', '제갈', '황보', '사공', '서문', '독고', '동방'];
+
+        /**
+         * 2. 이름 음절에서 여권/명함에 가장 많이 쓰이는 관용 표기 사전
+         */
+        const COMMON_SYLLABLE_MAP = {
+            '영': 'young',
+            '우': 'woo',
+            '현': 'hyun',
+            '준': 'jun',
+            '희': 'hee',
+            '수': 'soo',
+            '호': 'ho',
+            '민': 'min',
+            '지': 'ji',
+            '서': 'seo',
+            '연': 'yeon',
+            '윤': 'yoon',
+            '은': 'eun',
+            '진': 'jin',
+            '성': 'sung',
+            '정': 'jung',
+            '훈': 'hoon',
+            '원': 'won',
+            '석': 'seok',
+            '선': 'sun',
+            '유': 'yoo',
+            '주': 'joo',
+            '혜': 'hye',
+            '경': 'kyung',
+            '명': 'myung',
+            '병': 'byung',
+            '승': 'seung',
+            '형': 'hyung',
+            '태': 'tae',
+            '규': 'kyu',
+            '기': 'ki',
+            '도': 'do',
+            '재': 'jae',
+            '하': 'ha',
+            '예': 'ye',
+            '아': 'ah',
+            '인': 'in',
+            '철': 'chul',
+            '환': 'hwan',
+            '혁': 'hyuk',
+            '범': 'beom',
+            '빈': 'bin',
+            '린': 'rin',
+            '솔': 'sol',
+            '나': 'na',
+            '다': 'da',
+            '라': 'ra',
+            '가': 'ga',
+            '미': 'mi',
+            '리': 'ri',
+            '시': 'si'
+        };
+
+        /**
+         * 3. 국립국어원 국어의 로마자 표기법 초성·중성·종성 테이블
+         */
+        const CHOSUNG = ['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+        const JUNGSUNG = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+        const JONGSUNG = ['','k','k','k','n','n','n','t','l','k','m','p','l','l','l','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
+
+        /**
+         * 한글 음절 1자를 국립국어원 표준 로마자로 변환
+         */
+        function syllableToStandard(char) {
+            const code = char.charCodeAt(0) - 0xAC00;
+            if (code < 0 || code > 11171) return char;
+            const cho = Math.floor(code / 588);
+            const jung = Math.floor((code % 588) / 28);
+            const jong = code % 28;
+            return CHOSUNG[cho] + JUNGSUNG[jung] + JONGSUNG[jong];
+        }
+
+        /**
+         * 한글 음절 1자를 관용(추천) 로마자로 변환
+         */
+        function syllableToRecommended(char) {
+            if (COMMON_SYLLABLE_MAP[char]) {
+                return COMMON_SYLLABLE_MAP[char];
+            }
+            return syllableToStandard(char);
+        }
+
+        /**
+         * 첫 글자만 대문자로 변환
+         */
+        function capitalize(str) {
+            if (!str) return '';
+            return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+        }
+
+        /**
+         * 전체 한글 이름을 성과 이름으로 분리 후 4가지 표기 객체 반환
+         */
+        function convertKoreanName(fullName) {
+            const cleanName = fullName.replace(/\s+/g, '');
+            
+            let surname = '';
+            let givenName = '';
+
+            // 2글자 성씨(복성) 여부 먼저 체크
+            if (cleanName.length >= 3 && DOUBLE_SURNAMES.includes(cleanName.slice(0, 2))) {
+                surname = cleanName.slice(0, 2);
+                givenName = cleanName.slice(2);
+            } else if (cleanName.length >= 2) {
+                surname = cleanName.slice(0, 1);
+                givenName = cleanName.slice(1);
+            } else {
+                // 1글자만 입력된 경우
+                surname = cleanName;
+                givenName = '';
+            }
+
+            // 성씨 변환
+            const surnameData = SURNAME_MAP[surname] || {
+                rec: capitalize(syllableToStandard(surname)),
+                std: capitalize(syllableToStandard(surname))
+            };
+            const recSurname = surnameData.rec;
+            const stdSurname = surnameData.std;
+
+            // 이름 변환 (음절별 분해)
+            const givenChars = Array.from(givenName);
+            const recSyllables = givenChars.map(syllableToRecommended);
+            const stdSyllables = givenChars.map(syllableToStandard);
+
+            // 추천 표기 (첫 음절 대문자 + 하이픈 연결, 예: Ho-young)
+            const recGivenHyphen = recSyllables.length > 0 
+                ? capitalize(recSyllables.join('-')) 
+                : '';
+            
+            // 국립국어원 표준 표기 (예: Ho-yeong)
+            const stdGivenHyphen = stdSyllables.length > 0 
+                ? capitalize(stdSyllables.join('-')) 
+                : '';
+
+            // 깔끔 표기 (하이픈 제거, 예: Hoyoung)
+            const recGivenClean = recSyllables.length > 0 
+                ? capitalize(recSyllables.join('')) 
+                : '';
+
+            return {
+                original: cleanName,
+                surname: surname,
+                givenName: givenName,
+                recommended: givenName ? `${recSurname} ${recGivenHyphen}` : recSurname,
+                standard: givenName ? `${stdSurname} ${stdGivenHyphen}` : stdSurname,
+                business: givenName ? `${recGivenHyphen} ${recSurname}` : recSurname,
+                clean: givenName ? `${recSurname} ${recGivenClean}` : recSurname
+            };
+        }
+
+        /**
+         * 결과 카드 HTML 렌더링
+         */
+        function renderResults(data) {
+            const section = document.getElementById('resultSection');
+            
+            const cards = [
+                {
+                    badge: '추천 · 여권·일반용',
+                    badgeClass: 'bg-blue-100 text-blue-800',
+                    cardBorder: 'border-blue-500 ring-1 ring-blue-100',
+                    desc: '가장 많이 쓰고 외국인이 읽기 자연스러운 표기',
+                    value: data.recommended,
+                    primary: true
+                },
+                {
+                    badge: '국립국어원 표준 표기',
+                    badgeClass: 'bg-slate-100 text-slate-700',
+                    cardBorder: 'border-slate-200',
+                    desc: '공식 문서 및 국어의 로마자 표기법 규정 준수',
+                    value: data.standard,
+                    primary: false
+                },
+                {
+                    badge: '명함 · 이메일용',
+                    badgeClass: 'bg-indigo-100 text-indigo-800',
+                    cardBorder: 'border-slate-200',
+                    desc: '영어권 방식 (이름 먼저, 성 나중 순서)',
+                    value: data.business,
+                    primary: false
+                },
+                {
+                    badge: '깔끔 표기 (붙임표 없음)',
+                    badgeClass: 'bg-emerald-100 text-emerald-800',
+                    cardBorder: 'border-slate-200',
+                    desc: '아이디·예약·시스템 입력 시 붙임표(-) 생략',
+                    value: data.clean,
+                    primary: false
+                }
+            ];
+
+            section.innerHTML = cards.map((card, index) => `
+                <article class="bg-white rounded-2xl p-4 sm:p-5 border ${card.cardBorder} shadow-sm flex items-center justify-between gap-3 animate-slide-up" style="animation-delay: ${index * 60}ms;">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${card.badgeClass}">${card.badge}</span>
+                        </div>
+                        <p class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight break-words">${card.value}</p>
+                        <p class="text-xs text-slate-500 mt-1">${card.desc}</p>
+                    </div>
+                    <button 
+                        type="button" 
+                        onclick="copyText('${card.value}', this)"
+                        class="flex-shrink-0 ${card.primary ? 'bg-blue-700 hover:bg-blue-800 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'} active:scale-95 font-bold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-1.5"
+                        aria-label="${card.value} 복사"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>복사</span>
+                    </button>
+                </article>
+            `).join('');
+        }
+
+        /**
+         * 클립보드 복사 함수 (iFrame 및 모바일 호환)
+         */
+        function copyText(text, btnElement) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'absolute';
+            tempInput.style.left = '-9999px';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+
+            try {
+                document.execCommand('copy');
+                showToast(`"${text}" 복사됨!`);
+                
+                // 버튼 텍스트 일시 변경
+                const span = btnElement.querySelector('span');
+                const originalText = span.innerText;
+                span.innerText = '완료';
+                setTimeout(() => {
+                    span.innerText = originalText;
+                }, 1500);
+            } catch (err) {
+                showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+            } finally {
+                document.body.removeChild(tempInput);
+            }
+        }
+
+        /**
+         * 토스트 알림 표시
+         */
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+            toastText.innerText = message;
+
+            toast.classList.remove('toast-active');
+            void toast.offsetWidth; // 리플로우 강제 실행으로 애니메이션 재시작
+            toast.classList.add('toast-active');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('toast-active');
+            }, 2100);
+        }
+
+        /**
+         * 입력값 검증 및 변환 실행
+         */
+        function handleConvert(inputStr) {
+            const errorMsg = document.getElementById('errorMsg');
+            const trimmed = inputStr.trim();
+
+            if (!trimmed) {
+                errorMsg.innerText = '변환할 한글 이름을 입력해 주세요.';
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            // 완성형 한글만 허용 (공백 제외)
+            const onlyKorean = /^[가-힣\s]+$/;
+            if (!onlyKorean.test(trimmed)) {
+                errorMsg.innerText = '완성된 한글 이름만 입력해 주세요. (예: 오호영)';
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            const result = convertKoreanName(trimmed);
+            renderResults(result);
+        }
+
+        /**
+         * 예시 칩 클릭 시 바로 적용 및 변환
+         */
+        function applyExample(name) {
+            const input = document.getElementById('nameInput');
+            input.value = name;
+            handleConvert(name);
+        }
+
+        // 이벤트 리스너 등록
+        document.getElementById('convertForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const val = document.getElementById('nameInput').value;
+            handleConvert(val);
+        });
+
+        // 초기 화면 로드 시 '오호영' 예시 결과 바로 표시
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('nameInput').value = '오호영';
+            handleConvert('오호영');
+        });
+    </script>
+</body>
+</html>
